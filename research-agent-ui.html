@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Agent — الوكيل البحثي</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: #eef2f9;
+    color: #1a2340;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #14275e 0%, #1e40af 60%, #2563eb 100%);
+    color: #fff;
+    padding: 34px 20px 28px;
+    text-align: center;
+  }
+  header h1 { font-size: 32px; margin-bottom: 8px; }
+  header p { font-size: 16px; opacity: .92; max-width: 720px; margin: 0 auto; line-height: 1.8; }
+  .agents-line { margin-top: 14px; font-size: 14px; opacity: .85; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 60px; }
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(20, 39, 94, .08);
+    padding: 22px;
+    margin-bottom: 18px;
+  }
+  .ask-row { display: flex; gap: 10px; }
+  .ask-row input {
+    flex: 1;
+    font-family: inherit;
+    font-size: 17px;
+    padding: 13px 16px;
+    border: 2px solid #c7d4f2;
+    border-radius: 10px;
+    outline: none;
+  }
+  .ask-row input:focus { border-color: #2563eb; }
+  .ask-row button {
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: bold;
+    padding: 13px 30px;
+    border: none;
+    border-radius: 10px;
+    background: #1e40af;
+    color: #fff;
+    cursor: pointer;
+  }
+  .ask-row button:hover { background: #2563eb; }
+  .ask-row button:disabled { background: #93a7d8; cursor: wait; }
+  .samples { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .samples span { font-size: 14px; color: #5a6a94; }
+  .chip {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 7px 14px;
+    border: 1px solid #c7d4f2;
+    border-radius: 999px;
+    background: #f4f7ff;
+    color: #1e40af;
+    cursor: pointer;
+  }
+  .chip:hover { background: #e2ebff; }
+
+  .pipeline { display: flex; align-items: stretch; gap: 0; }
+  .step {
+    flex: 1;
+    text-align: center;
+    padding: 14px 6px;
+    border-radius: 12px;
+    background: #f4f7ff;
+    border: 2px solid #dbe5fa;
+    transition: all .3s;
+  }
+  .step .icon { font-size: 26px; display: block; margin-bottom: 4px; }
+  .step .name { font-weight: bold; font-size: 16px; }
+  .step .role { font-size: 12px; color: #5a6a94; }
+  .step .status { font-size: 13px; margin-top: 5px; color: #8494bd; min-height: 18px; }
+  .step.active { border-color: #2563eb; background: #e2ebff; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  .step.active .status { color: #1e40af; }
+  .step.done { border-color: #16a34a; background: #ecfdf3; }
+  .step.done .status { color: #15803d; }
+  .arrow { align-self: center; padding: 0 4px; color: #93a7d8; font-size: 20px; }
+
+  .section { display: none; }
+  .section.show { display: block; animation: fade .4s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .section h2 { font-size: 20px; color: #14275e; margin-bottom: 14px; }
+  ul.plain { list-style: none; }
+  ul.plain li {
+    padding: 10px 14px;
+    background: #f8faff;
+    border: 1px solid #e2ebff;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    line-height: 1.8;
+    font-size: 15.5px;
+  }
+  .doc-chip {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: bold;
+    background: #1e40af;
+    color: #fff;
+    border-radius: 6px;
+    padding: 1px 8px;
+    margin-inline-start: 6px;
+    vertical-align: middle;
+  }
+  .sub-q { font-weight: bold; color: #1e40af; margin: 16px 0 8px; font-size: 16px; }
+  .sub-q:first-of-type { margin-top: 0; }
+  .claim-ok { border-inline-start: 4px solid #16a34a !important; }
+  .claim-bad { border-inline-start: 4px solid #dc2626 !important; opacity: .75; }
+  .verdict { font-size: 13px; margin-top: 4px; }
+  .verdict.ok { color: #15803d; }
+  .verdict.bad { color: #b91c1c; }
+  .note {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 14.5px;
+    line-height: 1.8;
+    margin-bottom: 12px;
+  }
+  .conclusion { line-height: 1.9; font-size: 16px; }
+  .copy-btn {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 8px 18px;
+    border: 1px solid #c7d4f2;
+    border-radius: 8px;
+    background: #f4f7ff;
+    color: #1e40af;
+    cursor: pointer;
+    margin-top: 14px;
+  }
+  .copy-btn:hover { background: #e2ebff; }
+  details.docs summary { cursor: pointer; font-weight: bold; color: #14275e; font-size: 16px; }
+  details.docs .doc { margin-top: 14px; }
+  details.docs .doc h3 { font-size: 15.5px; color: #1e40af; margin-bottom: 6px; }
+  details.docs .doc p { font-size: 14.5px; line-height: 1.9; color: #33406b; margin-bottom: 8px; }
+  footer { text-align: center; color: #8494bd; font-size: 13.5px; line-height: 1.9; padding: 0 16px 30px; }
+  @media (max-width: 640px) {
+    .pipeline { flex-wrap: wrap; gap: 8px; }
+    .step { flex: 1 1 40%; }
+    .arrow { display: none; }
+    .ask-row { flex-direction: column; }
+    header h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔎 Research Agent</h1>
+  <p>Ask a question and the agent splits it into sub-questions, searches the documents, verifies every claim against its source before publishing, and writes you a sourced report.</p>
+  <div class="agents-line">Planner → Researcher → Verifier → Writer</div>
+</header>
+<main>
+  <div class="card">
+    <div class="ask-row">
+      <input id="question" type="text" placeholder="Type your research question…" value="What is the difference between RAG and fine-tuning, and when should I use each?">
+      <button id="askBtn" onclick="runAgent()">Search</button>
+    </div>
+    <div class="samples">
+      <span>Try:</span>
+      <button class="chip" onclick="askSample(this)">What is the difference between RAG and fine-tuning, and when should I use each?</button>
+      <button class="chip" onclick="askSample(this)">What is reinforcement learning?</button>
+      <button class="chip" onclick="askSample(this)">What are vector databases?</button>
+      <button class="chip" onclick="askSample(this)">What are the applications of AI in education?</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="pipeline">
+      <div class="step" id="step-planner"><span class="icon">🗂️</span><div class="name">Planner</div><div class="role">splits the question</div><div class="status">Waiting</div></div>
+      <div class="arrow">▶</div>
+      <div class="step" id="step-researcher"><span class="icon">🔍</span><div class="name">Researcher</div><div class="role">retrieves evidence</div><div class="status">Waiting</div></div>
+      <div class="arrow">▶</div>
+      <div class="step" id="step-verifier"><span class="icon">🛡️</span><div class="name">Verifier</div><div class="role">checks every claim</div><div class="status">Waiting</div></div>
+      <div class="arrow">▶</div>
+      <div class="step" id="step-writer"><span class="icon">✍️</span><div class="name">Writer</div><div class="role">writes the report</div><div class="status">Waiting</div></div>
+    </div>
+  </div>
+
+  <div class="card section" id="sec-plan">
+    <h2>🗂️ Research plan</h2>
+    <ul class="plain" id="planList"></ul>
+  </div>
+
+  <div class="card section" id="sec-findings">
+    <h2>🔍 Findings from the documents</h2>
+    <div id="findingsBox"></div>
+  </div>
+
+  <div class="card section" id="sec-verify">
+    <h2>🛡️ Claim verification</h2>
+    <div id="retryNote"></div>
+    <ul class="plain" id="verifyList"></ul>
+  </div>
+
+  <div class="card section" id="sec-report">
+    <h2>✍️ Final report</h2>
+    <div id="reportBox"></div>
+    <button class="copy-btn" onclick="copyReport()">📋 Copy report (Markdown)</button>
+  </div>
+
+  <div class="card">
+    <details class="docs">
+      <summary>📚 Documents the agent searches (5 English + 5 Arabic sample docs)</summary>
+      <div id="docsBox"></div>
+    </details>
+  </div>
+</main>
+<footer>
+  Browser edition of the Research Agent project — the same planner → researcher → verifier → writer pipeline as the Python/LangGraph version, running with no install and no LLM key.<br>
+  Retrieval is keyword-based, the corpus is bilingual (ask in English or Arabic), and the verifier drops any claim its source does not support.
+</footer>
+<script>
+"use strict";
+/* ============================================================
+   Research Agent — browser edition (English UI, bilingual corpus).
+   Faithful port of the Python/LangGraph starter:
+   planner -> researcher -> verifier -> writer, with one retry.
+   Deterministic fallbacks only (no LLM key needed).
+   Ask in English -> searches the English docs; ask in Arabic ->
+   searches the Arabic docs.
+   ============================================================ */
+
+const DOCS = [
+  { id: "DOC-1", lang: "ar", title: "التعلم المعزز (Reinforcement Learning)",
+    text: "التعلم المعزز هو أسلوب في التعلم الآلي يتعلم فيه وكيل (Agent) من خلال التفاعل مع بيئة (Environment)، فيختار أفعالًا ويحصل على مكافآت أو عقوبات بحسب نتيجة كل فعل. هدف الوكيل هو تعظيم مجموع المكافآت على المدى الطويل، وليس الفوز في خطوة واحدة فقط.\n\nمن أشهر تطبيقات التعلم المعزز: الألعاب مثل الشطرنج ولعبة Go، والروبوتات التي تتعلم المشي والإمساك بالأشياء، وأنظمة التوصية التي تتعلم من تفاعل المستخدم مع مرور الوقت. من تحديات التعلم المعزز أنه يحتاج إلى عدد كبير جدًا من المحاولات والتجارب قبل أن يصل إلى أداء جيد، كما أن تصميم دالة المكافأة نفسها مهمة صعبة وتؤثر مباشرة في سلوك الوكيل." },
+  { id: "DOC-2", lang: "ar", title: "التوليد المعزز بالاسترجاع (RAG)",
+    text: "التوليد المعزز بالاسترجاع (Retrieval-Augmented Generation) هو أسلوب يدمج بين استرجاع المعلومات وتوليد النصوص. بدلًا من الاعتماد على ما حفظه النموذج اللغوي أثناء التدريب فقط، يسترجع النظام أولًا المستندات الأكثر صلة بالسؤال من قاعدة معرفية، ثم يمررها للنموذج ليكتب الإجابة مستندًا إليها.\n\nمن مميزات RAG أن الإجابات تكون محدثة وقابلة للتحقق من خلال الاستشهاد بالمصادر، كما يمكن تحديث المعرفة بإضافة مستندات جديدة دون إعادة تدريب النموذج. من عيوب RAG أن جودة الإجابة تعتمد على جودة الاسترجاع: إذا استرجع النظام مستندات غير ذات صلة، ستكون الإجابة ضعيفة حتى لو كان النموذج قويًا." },
+  { id: "DOC-3", lang: "ar", title: "الضبط الدقيق (Fine-tuning)",
+    text: "الضبط الدقيق (Fine-tuning) هو إعادة تدريب نموذج لغوي جاهز على بيانات خاصة بمهمة أو مجال معين، فيتعلم النموذج أسلوب المجال ومصطلحاته. يستخدم الضبط الدقيق عندما نريد أن يتبنى النموذج سلوكًا ثابتًا، مثل كتابة التقارير بصيغة معينة أو الإجابة بأسلوب محدد.\n\nالفرق بين الضبط الدقيق و RAG أن الضبط الدقيق يغير أوزان النموذج نفسه ويتطلب بيانات تدريب ووقتًا وحوسبة، بينما RAG يترك النموذج كما هو ويزوده بالمعلومة وقت السؤال. القاعدة العملية: استخدم RAG عندما تكون المعلومة متغيرة أو كثيرة، واستخدم الضبط الدقيق عندما تريد تغيير سلوك النموذج أو أسلوبه." },
+  { id: "DOC-4", lang: "ar", title: "قواعد البيانات المتجهية (Vector Databases)",
+    text: "قواعد البيانات المتجهية هي أنظمة تخزن تمثيلات رقمية للنصوص تسمى التضمينات (Embeddings)، وتتيح البحث بالمعنى بدل البحث بالكلمات المطابقة حرفيًا. عندما تبحث عن \"سيارة سريعة\"، يجد النظام مستندات عن \"مركبة عالية الأداء\" لأن تضميناتهما قريبة في الفضاء المتجهي.\n\nمن أشهر قواعد البيانات المتجهية Qdrant و FAISS و Pinecone و Chroma. تستخدم قواعد البيانات المتجهية بكثرة في أنظمة RAG، حيث تخزن تضمينات المستندات ويسترجع منها النظام أقرب المستندات إلى سؤال المستخدم. جودة البحث تعتمد على نموذج التضمين المستخدم وعلى تقسيم المستندات إلى مقاطع مناسبة الحجم." },
+  { id: "DOC-5", lang: "ar", title: "تطبيقات الذكاء الاصطناعي في التعليم",
+    text: "يستخدم الذكاء الاصطناعي في التعليم لتخصيص التعلم لكل طالب بحسب مستواه وسرعته، فتقترح الأنظمة تمارين أصعب للمتفوقين ومراجعة إضافية لمن يحتاجها. كما تساعد مساعدات المذاكرة الذكية الطلاب على فهم الدروس من خلال الإجابة عن أسئلتهم وشرح الأمثلة خطوة بخطوة.\n\nمن التحديات أن الاعتماد الكامل على المساعد الذكي قد يضعف التفكير المستقل لدى الطالب، كما أن دقة الإجابات ليست مضمونة مئة بالمئة، فيجب أن يتحقق الطالب من المعلومات المهمة. لذلك يوصى باستخدام الذكاء الاصطناعي كمساعد للمذاكرة وليس بديلًا عن الفهم والممارسة." },
+  { id: "DOC-6", lang: "en", title: "Reinforcement Learning",
+    text: "Reinforcement learning is a machine learning approach in which an agent learns by interacting with an environment: it chooses actions and receives rewards or penalties depending on the outcome of each action. The agent's goal is to maximize the total reward over the long term, not just to win a single step.\n\nFamous applications of reinforcement learning include games such as chess and Go, robots that learn to walk and grasp objects, and recommendation systems that learn from user interaction over time. One challenge is that it needs a very large number of trials before reaching good performance, and designing the reward function itself is a hard task that directly affects the agent's behavior." },
+  { id: "DOC-7", lang: "en", title: "Retrieval-Augmented Generation (RAG)",
+    text: "Retrieval-Augmented Generation (RAG) is an approach that combines information retrieval with text generation. Instead of relying only on what the language model memorized during training, the system first retrieves the documents most relevant to the question from a knowledge base, then passes them to the model to write the answer grounded in them.\n\nThe advantages of RAG are that answers stay up to date and can be verified through citations, and knowledge can be updated by adding new documents without retraining the model. The downside of RAG is that answer quality depends on retrieval quality: if the system retrieves irrelevant documents, the answer will be weak even if the model is strong." },
+  { id: "DOC-8", lang: "en", title: "Fine-tuning",
+    text: "Fine-tuning is retraining a ready-made language model on data specific to a task or domain, so the model learns the domain's style and terminology. Fine-tuning is used when we want the model to adopt consistent behavior, such as writing reports in a specific format or answering in a specific style.\n\nThe difference between fine-tuning and RAG is that fine-tuning changes the model's own weights and requires training data, time, and compute, while RAG leaves the model as it is and supplies it with information at question time. The practical rule: use RAG when the information is changing or large in volume, and use fine-tuning when you want to change the model's behavior or style." },
+  { id: "DOC-9", lang: "en", title: "Vector Databases",
+    text: "Vector databases are systems that store numeric representations of text called embeddings, and enable search by meaning instead of exact keyword matching. When you search for \"fast car\", the system finds documents about \"high-performance vehicle\" because their embeddings are close in the vector space.\n\nWell-known vector databases include Qdrant, FAISS, Pinecone, and Chroma. Vector databases are widely used in RAG systems, where they store document embeddings and the system retrieves the documents closest to the user's question. Search quality depends on the embedding model used and on splitting documents into suitably sized chunks." },
+  { id: "DOC-10", lang: "en", title: "AI in Education",
+    text: "AI is used in education to personalize learning for each student according to their level and pace: systems suggest harder exercises for advanced students and extra review for those who need it. Smart study assistants also help students understand lessons by answering their questions and explaining examples step by step.\n\nOne challenge is that complete reliance on a smart assistant may weaken the student's independent thinking, and answer accuracy is not guaranteed one hundred percent, so students must verify important information. AI is therefore recommended as a study assistant, not a replacement for understanding and practice." }
+];
+
+const AR_STOPWORDS = new Set(["ما","هو","هي","في","من","إلى","على","أن","إن","لا","لم","لن",
+  "كيف","متى","أين","هل","بين","عن","مع","بعد","قبل","عند","أو","ثم","قد","كان","يكون",
+  "هذا","هذه","ذلك","التي","الذي","الذين","كل","أي","و","فى","ايه","ازاي","ليه","ال","وال"]);
+const EN_STOPWORDS = new Set(["what","how","when","where","is","are","the","a","an","and",
+  "or","of","to","in","for","vs","versus","between","difference","should","use","each",
+  "main","uses","limits","challenges","similarities","differences"]);
+
+function detectLang(text) { return /[؀-ۿ]/.test(text) ? "ar" : "en"; }
+
+function tokenize(text) {
+  const cleaned = text.replace(/ـ/g, "").toLowerCase();
+  const tokens = cleaned.match(/[\p{L}\p{N}_]+/gu) || [];
+  return new Set(tokens.filter(t => !AR_STOPWORDS.has(t) && !EN_STOPWORDS.has(t) && t.length > 1));
+}
+function intersectSize(a, b) { let n = 0; for (const t of a) if (b.has(t)) n++; return n; }
+
+function sentences(text) {
+  const out = [];
+  for (const para of text.split(/\n+/)) {
+    const matches = para.match(/[^.!؟]+[.!؟]?/g) || [];
+    for (const m of matches) { const s = m.trim(); if (s) out.push(s); }
+  }
+  return out;
+}
+function bestSnippet(docText, queryTokens) {
+  let best = "", bestScore = -1;
+  for (const sent of sentences(docText)) {
+    const score = intersectSize(tokenize(sent), queryTokens);
+    if (score > bestScore) { best = sent; bestScore = score; }
+  }
+  return best || sentences(docText)[0];
+}
+function search(query, topK = 2) {
+  const lang = detectLang(query);
+  const pool = DOCS.filter(d => d.lang === lang);
+  const docs = pool.length ? pool : DOCS;
+  const queryTokens = tokenize(query);
+  const scored = docs.map(doc => ({
+    doc,
+    score: 2 * intersectSize(queryTokens, tokenize(doc.title)) +
+               intersectSize(queryTokens, tokenize(doc.text))
+  }));
+  scored.sort((a, b) => b.score - a.score); // stable: ties keep doc order, like Python
+  const results = [];
+  for (const { score, doc } of scored.slice(0, topK)) {
+    if (score <= 0 && results.length) continue;
+    results.push({ sub_question: query, doc_id: doc.id, doc_title: doc.title,
+                   snippet: bestSnippet(doc.text, queryTokens) });
+  }
+  if (!results.length) {
+    const doc = scored[0].doc;
+    results.push({ sub_question: query, doc_id: doc.id, doc_title: doc.title,
+                   snippet: bestSnippet(doc.text, queryTokens) });
+  }
+  return results;
+}
+
+/* ---------------- planner (Arabic + English patterns) ---------------- */
+function planFallback(question) {
+  const q = question.trim();
+  if (detectLang(q) === "ar") {
+    // Arabic "و" attaches to the next word, so separators are \s*و\s*.
+    let m = q.match(/الفرق بين\s+(.+?)\s*و\s*(.+?)(?:\s*ومتى|\s*[؟?]|$)/);
+    if (m) {
+      const a = m[1].trim(), b = m[2].trim();
+      const plan = [`ما هو ${a}؟`, `ما هو ${b}؟`,
+                    `ما أوجه التشابه والاختلاف بين ${a} و ${b}؟`];
+      if (q.includes("متى")) plan.push(`متى أستخدم ${a} ومتى أستخدم ${b}؟`);
+      return plan;
+    }
+    m = q.match(/ما (?:هي|هو)\s+(.+?)(?:\s*وما|\s*[؟?]|$)/);
+    if (m) {
+      const topic = m[1].trim();
+      return [`ما هو ${topic}؟`, `ما أهم استخدامات ${topic}؟`, `ما حدود وتحديات ${topic}؟`];
+    }
+    return [q, "ما التفاصيل والأمثلة؟", "ما الخلاصة والتطبيقات؟"];
+  }
+  let m = q.match(/difference between\s+(.+?)\s+and\s+(.+?)(?:,?\s+and\s+when\b|\s*\?|$)/i);
+  if (m) {
+    const a = m[1].trim().replace(/[,؟?]+$/, ""), b = m[2].trim().replace(/[,؟?]+$/, "");
+    const plan = [`What is ${a}?`, `What is ${b}?`,
+                  `What are the similarities and differences between ${a} and ${b}?`];
+    if (/\bwhen\b/i.test(q)) plan.push(`When should I use ${a} and when should I use ${b}?`);
+    return plan;
+  }
+  m = q.match(/what (is|are)\s+(?:the\s+)?(.+?)(?:\s+and\s+what|\s*\?|$)/i);
+  if (m) {
+    const verb = m[1].toLowerCase(), topic = m[2].trim().replace(/[,؟?]+$/, "");
+    return [`What ${verb} ${topic}?`,
+            `What are the main uses of ${topic}?`,
+            `What are the limits and challenges of ${topic}?`];
+  }
+  return [q, "What are the details and examples?", "What is the conclusion and applications?"];
+}
+
+/* ---------------- researcher ---------------- */
+function researcher(plan) {
+  const findings = [];
+  for (const subQ of plan) findings.push(...search(subQ, 2));
+  const seen = new Set(), unique = [];
+  for (const f of findings) {
+    if (!seen.has(f.snippet)) { seen.add(f.snippet); unique.push(f); }
+  }
+  const claims = unique.map(f => ({ text: f.snippet, citations: [f.doc_id] }));
+  return { findings: unique, claims };
+}
+
+/* ---------------- verifier ---------------- */
+function verifyClaim(claim) {
+  const byId = Object.fromEntries(DOCS.map(d => [d.id, d.text]));
+  const terms = tokenize(claim.text);
+  if (!terms.size) return { ok: false, reason: "no-terms" };
+  for (const docId of claim.citations) {
+    const matched = intersectSize(terms, tokenize(byId[docId] || ""));
+    if (matched >= 2 && matched / terms.size >= 0.6) {
+      return { ok: true, docId, matched, total: terms.size };
+    }
+  }
+  return { ok: false, reason: "low-coverage" };
+}
+function verifier(claims) {
+  const supported = [], unsupported = [], details = [];
+  for (const claim of claims) {
+    const r = verifyClaim(claim);
+    (r.ok ? supported : unsupported).push(claim);
+    details.push({ claim: claim.text, citations: claim.citations, supported: r.ok, result: r });
+  }
+  return { supported, unsupported, details };
+}
+
+/* ---------------- retry (one loop, like the graph) ---------------- */
+function retryResearch(findings, supportedClaims, unsupported) {
+  const newFindings = [...findings], newClaims = [...supportedClaims];
+  for (const claim of unsupported) {
+    for (const f of search(claim.text.slice(0, 120), 1)) {
+      if (!newClaims.some(c => c.text === f.snippet)) {
+        newFindings.push(f);
+        const candidate = { text: f.snippet, citations: [f.doc_id] };
+        if (verifyClaim(candidate).ok) newClaims.push(candidate);
+      }
+    }
+  }
+  return { findings: newFindings, claims: newClaims };
+}
+
+/* ---------------- writer ---------------- */
+const STRINGS = {
+  en: { report: "Research report", plan: "Research plan", findings: "Findings",
+        conclusion: "Conclusion", sources: "Sources",
+        relied: (n, s) => `This report is based on ${n} verified claims from ${s} sources, and every citation was checked before publishing.`,
+        noEvidence: "Not enough verified evidence was found to answer the question." },
+  ar: { report: "تقرير بحثي", plan: "خطة البحث", findings: "النتائج",
+        conclusion: "الخلاصة", sources: "المصادر",
+        relied: (n, s) => `اعتمد التقرير على ${n} ادعاءات موثقة من ${s} مصادر، وتم التحقق من كل استشهاد قبل النشر.`,
+        noEvidence: "لم يتم العثور على أدلة كافية موثقة للإجابة عن السؤال." }
+};
+function buildReport(question, plan, findings, claims) {
+  const t = STRINGS[detectLang(question)];
+  const titles = Object.fromEntries(DOCS.map(d => [d.id, d.title]));
+  const lines = [`# ${t.report}: ${question}`, "", `## ${t.plan}`];
+  for (const subQ of plan) lines.push(`- ${subQ}`);
+  lines.push("", `## ${t.findings}`);
+  let lastSubQ = null;
+  for (const f of findings) {
+    if (!claims.some(c => c.text === f.snippet)) continue; // dropped — never published
+    if (f.sub_question !== lastSubQ) { lines.push(`### ${f.sub_question}`); lastSubQ = f.sub_question; }
+    lines.push(`- ${f.snippet} [${f.doc_id}]`, "");
+  }
+  lines.push(`## ${t.conclusion}`);
+  if (claims.length) {
+    const sources = new Set(claims.flatMap(c => c.citations));
+    lines.push(t.relied(claims.length, sources.size));
+  } else {
+    lines.push(t.noEvidence);
+  }
+  lines.push("", `## ${t.sources}`);
+  for (const docId of [...new Set(claims.flatMap(c => c.citations))].sort()) {
+    lines.push(`- [${docId}] ${titles[docId] || docId}`);
+  }
+  return lines.join("\n");
+}
+
+/* ============================================================
+   UI layer (browser only)
+   ============================================================ */
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id);
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let lastReportMarkdown = "";
+
+  // Render the corpus once (English docs first, then Arabic).
+  const ordered = [...DOCS.filter(d => d.lang === "en"), ...DOCS.filter(d => d.lang === "ar")];
+  $("docsBox").innerHTML = ordered.map(d =>
+    `<div class="doc" ${d.lang === "ar" ? 'dir="rtl" style="text-align:right"' : ""}>` +
+    `<h3>[${d.id}] ${esc(d.title)}</h3>` +
+    d.text.split(/\n\n+/).map(p => `<p>${esc(p)}</p>`).join("") + `</div>`
+  ).join("");
+
+  $("question").addEventListener("keydown", e => { if (e.key === "Enter") runAgent(); });
+
+  window.askSample = btn => { $("question").value = btn.textContent.trim(); runAgent(); };
+
+  window.copyReport = async () => {
+    if (!lastReportMarkdown) return;
+    try { await navigator.clipboard.writeText(lastReportMarkdown); }
+    catch (e) { /* clipboard may need permission; ignore */ }
+    const btn = document.querySelector(".copy-btn");
+    btn.textContent = "✅ Copied";
+    setTimeout(() => btn.textContent = "📋 Copy report (Markdown)", 1600);
+  };
+
+  function setStep(id, state, statusText) {
+    const el = $("step-" + id);
+    el.className = "step" + (state ? " " + state : "");
+    el.querySelector(".status").textContent = statusText;
+  }
+  function resetUI() {
+    for (const id of ["planner", "researcher", "verifier", "writer"]) setStep(id, "", "Waiting");
+    for (const id of ["sec-plan", "sec-findings", "sec-verify", "sec-report"])
+      $(id).classList.remove("show");
+    $("retryNote").innerHTML = "";
+  }
+  const dirAttr = text => detectLang(text) === "ar" ? ' dir="rtl" style="text-align:right"' : "";
+
+  window.runAgent = async () => {
+    const question = $("question").value.trim();
+    if (!question) { $("question").focus(); return; }
+    const btn = $("askBtn");
+    btn.disabled = true; btn.textContent = "Searching…";
+    resetUI();
+    try {
+      /* 1 — Planner */
+      setStep("planner", "active", "Splitting the question…");
+      await sleep(500);
+      const plan = planFallback(question);
+      $("planList").innerHTML = plan.map((q, i) => `<li${dirAttr(q)}>${i + 1}. ${esc(q)}</li>`).join("");
+      $("sec-plan").classList.add("show");
+      setStep("planner", "done", `✅ ${plan.length} sub-questions`);
+
+      /* 2 — Researcher */
+      setStep("researcher", "active", "Searching the documents…");
+      await sleep(600);
+      let { findings, claims } = researcher(plan);
+      renderFindings(findings);
+      $("sec-findings").classList.add("show");
+      const docCount = new Set(findings.map(f => f.doc_id)).size;
+      setStep("researcher", "done", `✅ ${findings.length} findings from ${docCount} documents`);
+
+      /* 3 — Verifier (+ one retry loop, like the graph) */
+      setStep("verifier", "active", "Verifying claims…");
+      await sleep(600);
+      let result = verifier(claims);
+      if (result.unsupported.length > 0) {
+        $("retryNote").innerHTML =
+          `<div class="note">⚠️ The verifier rejected ${result.unsupported.length} claim(s) — the researcher will re-retrieve once; anything still unsupported will be dropped and never published.</div>`;
+        await sleep(700);
+        const retried = retryResearch(findings, result.supported, result.unsupported);
+        findings = retried.findings;
+        result = verifier(retried.claims);
+        renderFindings(findings);
+      }
+      claims = result.supported;
+      $("verifyList").innerHTML = result.details.map(d => {
+        const r = d.result;
+        const why = r.ok
+          ? `${r.docId} — ${r.matched} of ${r.total} key terms supported`
+          : (r.reason === "no-terms" ? "no key terms" : "cited source covers under 60% of the claim's key terms");
+        return `<li class="${d.supported ? "claim-ok" : "claim-bad"}"${dirAttr(d.claim)}>${esc(d.claim)}` +
+          d.citations.map(c => `<span class="doc-chip">${c}</span>`).join("") +
+          `<div class="verdict ${d.supported ? "ok" : "bad"}" dir="ltr" style="text-align:left">${d.supported ? "✅ Supported — " : "✗ Dropped — "}${esc(why)}</div></li>`;
+      }).join("");
+      $("sec-verify").classList.add("show");
+      setStep("verifier", "done", `✅ ${result.supported.length} supported / ${result.unsupported.length} dropped`);
+
+      /* 4 — Writer */
+      setStep("writer", "active", "Writing the report…");
+      await sleep(500);
+      lastReportMarkdown = buildReport(question, plan, findings, claims);
+      renderReport(question, findings, claims);
+      $("sec-report").classList.add("show");
+      setStep("writer", "done", "✅ Report ready");
+      $("sec-report").scrollIntoView({ behavior: "smooth", block: "start" });
+    } finally {
+      btn.disabled = false; btn.textContent = "Search";
+    }
+  };
+
+  function renderFindings(findings) {
+    let html = "", lastSubQ = null;
+    for (const f of findings) {
+      if (f.sub_question !== lastSubQ) {
+        if (lastSubQ !== null) html += "</ul>";
+        html += `<div class="sub-q"${dirAttr(f.sub_question)}>${esc(f.sub_question)}</div><ul class="plain">`;
+        lastSubQ = f.sub_question;
+      }
+      html += `<li${dirAttr(f.snippet)}>${esc(f.snippet)}<span class="doc-chip">${f.doc_id}</span></li>`;
+    }
+    if (lastSubQ !== null) html += "</ul>";
+    $("findingsBox").innerHTML = html || "<p>No findings.</p>";
+  }
+
+  function renderReport(question, findings, claims) {
+    const t = STRINGS[detectLang(question)];
+    const titles = Object.fromEntries(DOCS.map(d => [d.id, d.title]));
+    let html = `<div class="sub-q"${dirAttr(question)}>${t.report}: ${esc(question)}</div>`;
+    let lastSubQ = null;
+    for (const f of findings) {
+      if (!claims.some(c => c.text === f.snippet)) continue;
+      if (f.sub_question !== lastSubQ) {
+        if (lastSubQ !== null) html += "</ul>";
+        html += `<div class="sub-q"${dirAttr(f.sub_question)}>${esc(f.sub_question)}</div><ul class="plain">`;
+        lastSubQ = f.sub_question;
+      }
+      html += `<li${dirAttr(f.snippet)}>${esc(f.snippet)}<span class="doc-chip">${f.doc_id}</span></li>`;
+    }
+    if (lastSubQ !== null) html += "</ul>";
+    html += `<div class="sub-q"${dirAttr(question)}>${t.conclusion}</div><p class="conclusion"${dirAttr(question)}>`;
+    if (claims.length) {
+      const sources = new Set(claims.flatMap(c => c.citations));
+      html += t.relied(claims.length, sources.size);
+    } else {
+      html += t.noEvidence;
+    }
+    html += `</p><div class="sub-q"${dirAttr(question)}>${t.sources}</div><ul class="plain">`;
+    for (const docId of [...new Set(claims.flatMap(c => c.citations))].sort()) {
+      html += `<li><span class="doc-chip">${docId}</span> ${esc(titles[docId] || docId)}</li>`;
+    }
+    html += "</ul>";
+    $("reportBox").innerHTML = html;
+  }
+}
+</script>
+</body>
+</html>

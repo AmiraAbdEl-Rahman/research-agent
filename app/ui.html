@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Agent — الوكيل البحثي</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: #eef2f9; color: #1a2340; min-height: 100vh; }
+  header { background: linear-gradient(135deg, #14275e 0%, #1e40af 60%, #2563eb 100%); color: #fff; padding: 34px 20px 28px; text-align: center; }
+  header h1 { font-size: 32px; margin-bottom: 8px; }
+  header p { font-size: 16px; opacity: .92; max-width: 720px; margin: 0 auto; line-height: 1.8; }
+  .agents-line { margin-top: 14px; font-size: 14px; opacity: .85; }
+  .live-badge { display: inline-block; margin-top: 12px; font-size: 13px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 14px; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 60px; }
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(20,39,94,.08); padding: 22px; margin-bottom: 18px; }
+  .ask-row { display: flex; gap: 10px; }
+  .ask-row input { flex: 1; font-family: inherit; font-size: 17px; padding: 13px 16px; border: 2px solid #c7d4f2; border-radius: 10px; outline: none; }
+  .ask-row input:focus { border-color: #2563eb; }
+  .ask-row button { font-family: inherit; font-size: 17px; font-weight: bold; padding: 13px 30px; border: none; border-radius: 10px; background: #1e40af; color: #fff; cursor: pointer; }
+  .ask-row button:hover { background: #2563eb; }
+  .ask-row button:disabled { background: #93a7d8; cursor: wait; }
+  .samples { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .samples span { font-size: 14px; color: #5a6a94; }
+  .chip { font-family: inherit; font-size: 14px; padding: 7px 14px; border: 1px solid #c7d4f2; border-radius: 999px; background: #f4f7ff; color: #1e40af; cursor: pointer; }
+  .chip:hover { background: #e2ebff; }
+  .pipeline { display: flex; align-items: stretch; }
+  .step { flex: 1; text-align: center; padding: 14px 6px; border-radius: 12px; background: #f4f7ff; border: 2px solid #dbe5fa; transition: all .3s; }
+  .step .icon { font-size: 26px; display: block; margin-bottom: 4px; }
+  .step .name { font-weight: bold; font-size: 16px; }
+  .step .role { font-size: 12px; color: #5a6a94; }
+  .step .status { font-size: 13px; margin-top: 5px; color: #8494bd; min-height: 18px; }
+  .step.active { border-color: #2563eb; background: #e2ebff; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  .step.active .status { color: #1e40af; }
+  .step.done { border-color: #16a34a; background: #ecfdf3; }
+  .step.done .status { color: #15803d; }
+  .arrow { align-self: center; padding: 0 4px; color: #93a7d8; font-size: 20px; }
+  .section { display: none; }
+  .section.show { display: block; animation: fade .4s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .section h2 { font-size: 20px; color: #14275e; margin-bottom: 14px; }
+  ul.plain { list-style: none; }
+  ul.plain li { padding: 10px 14px; background: #f8faff; border: 1px solid #e2ebff; border-radius: 10px; margin-bottom: 8px; line-height: 1.8; font-size: 15.5px; }
+  .doc-chip { display: inline-block; font-size: 12px; font-weight: bold; background: #1e40af; color: #fff; border-radius: 6px; padding: 1px 8px; margin-inline-start: 6px; vertical-align: middle; }
+  .sub-q { font-weight: bold; color: #1e40af; margin: 16px 0 8px; font-size: 16px; }
+  .sub-q:first-of-type { margin-top: 0; }
+  .claim-ok { border-inline-start: 4px solid #16a34a !important; }
+  .claim-bad { border-inline-start: 4px solid #dc2626 !important; opacity: .75; }
+  .verdict { font-size: 13px; margin-top: 4px; }
+  .verdict.ok { color: #15803d; }
+  .verdict.bad { color: #b91c1c; }
+  .note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 14.5px; line-height: 1.8; margin-bottom: 12px; }
+  .error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 12px 16px; font-size: 15px; line-height: 1.8; display: none; margin-bottom: 18px; }
+  .conclusion { line-height: 1.9; font-size: 16px; }
+  .copy-btn { font-family: inherit; font-size: 14px; padding: 8px 18px; border: 1px solid #c7d4f2; border-radius: 8px; background: #f4f7ff; color: #1e40af; cursor: pointer; margin-top: 14px; }
+  .copy-btn:hover { background: #e2ebff; }
+  footer { text-align: center; color: #8494bd; font-size: 13.5px; line-height: 1.9; padding: 0 16px 30px; }
+  @media (max-width: 640px) {
+    .pipeline { flex-wrap: wrap; gap: 8px; }
+    .step { flex: 1 1 40%; }
+    .arrow { display: none; }
+    .ask-row { flex-direction: column; }
+    header h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔎 Research Agent</h1>
+  <p>Ask a question and the agent splits it into sub-questions, searches the documents, verifies every claim against its source before publishing, and writes you a sourced report.</p>
+  <div class="agents-line">Planner → Researcher → Verifier → Writer</div>
+  <div class="live-badge">● Live — powered by the Python / LangGraph backend</div>
+</header>
+<main>
+  <div class="card">
+    <div class="ask-row">
+      <input id="question" type="text" placeholder="Type your research question…" value="What is the difference between RAG and fine-tuning, and when should I use each?">
+      <button id="askBtn" onclick="runAgent()">Search</button>
+    </div>
+    <div class="samples">
+      <span>Try:</span>
+      <button class="chip" onclick="askSample(this)">What is the difference between RAG and fine-tuning, and when should I use each?</button>
+      <button class="chip" onclick="askSample(this)">What is reinforcement learning?</button>
+      <button class="chip" onclick="askSample(this)">What are vector databases?</button>
+      <button class="chip" onclick="askSample(this)">What are the applications of AI in education?</button>
+      <button class="chip" onclick="askSample(this)">ما الفرق بين RAG والـ fine-tuning ومتى أستخدم كل واحد؟</button>
+    </div>
+  </div>
+
+  <div class="error" id="errorBox"></div>
+
+  <div class="card">
+    <div class="pipeline">
+      <div class="step" id="step-planner"><span class="icon">🗂️</span><div class="name">Planner</div><div class="role">splits the question</div><div class="status">Waiting</div></div>
+      <div class="arrow">▶</div>
+      <div class="step" id="step-researcher"><span class="icon">🔍</span><div class="name">Researcher</div><div class="role">retrieves evidence</div><div class="status">Waiting</div></div>
+      <div class="arrow">▶</div>
+      <div class="step" id="step-verifier"><span class="icon">🛡️</span><div class="name">Verifier</div><div class="role">checks every claim</div><div class="status">Waiting</div></div>
+      <div class="arrow">▶</div>
+      <div class="step" id="step-writer"><span class="icon">✍️</span><div class="name">Writer</div><div class="role">writes the report</div><div class="status">Waiting</div></div>
+    </div>
+  </div>
+
+  <div class="card section" id="sec-plan">
+    <h2>🗂️ Research plan</h2>
+    <ul class="plain" id="planList"></ul>
+  </div>
+
+  <div class="card section" id="sec-findings">
+    <h2>🔍 Findings from the documents</h2>
+    <div id="findingsBox"></div>
+  </div>
+
+  <div class="card section" id="sec-verify">
+    <h2>🛡️ Claim verification</h2>
+    <div id="retryNote"></div>
+    <ul class="plain" id="verifyList"></ul>
+  </div>
+
+  <div class="card section" id="sec-report">
+    <h2>✍️ Final report</h2>
+    <div id="reportBox"></div>
+    <button class="copy-btn" onclick="copyReport()">📋 Copy report (Markdown)</button>
+  </div>
+</main>
+<footer>
+  Served by FastAPI from the Python project — the UI calls <b>POST /research</b>, which runs the real LangGraph pipeline.<br>
+  Bilingual corpus: ask in English or Arabic. The verifier drops any claim its source does not support.
+</footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const isArabic = s => /[؀-ۿ]/.test(s);
+const dirAttr = s => isArabic(s) ? ' dir="rtl" style="text-align:right"' : "";
+let lastReportMarkdown = "";
+
+const STRINGS = {
+  en: { report: "Research report", conclusion: "Conclusion", sources: "Sources",
+        relied: (n, s) => `This report is based on ${n} verified claims from ${s} sources, and every citation was checked before publishing.`,
+        noEvidence: "Not enough verified evidence was found to answer the question." },
+  ar: { report: "تقرير بحثي", conclusion: "الخلاصة", sources: "المصادر",
+        relied: (n, s) => `اعتمد التقرير على ${n} ادعاءات موثقة من ${s} مصادر، وتم التحقق من كل استشهاد قبل النشر.`,
+        noEvidence: "لم يتم العثور على أدلة كافية موثقة للإجابة عن السؤال." }
+};
+
+$("question").addEventListener("keydown", e => { if (e.key === "Enter") runAgent(); });
+window.askSample = btn => { $("question").value = btn.textContent.trim(); runAgent(); };
+window.copyReport = async () => {
+  if (!lastReportMarkdown) return;
+  try { await navigator.clipboard.writeText(lastReportMarkdown); } catch (e) {}
+  const btn = document.querySelector(".copy-btn");
+  btn.textContent = "✅ Copied";
+  setTimeout(() => btn.textContent = "📋 Copy report (Markdown)", 1600);
+};
+
+function setStep(id, state, statusText) {
+  const el = $("step-" + id);
+  el.className = "step" + (state ? " " + state : "");
+  el.querySelector(".status").textContent = statusText;
+}
+function resetUI() {
+  for (const id of ["planner", "researcher", "verifier", "writer"]) setStep(id, "", "Waiting");
+  for (const id of ["sec-plan", "sec-findings", "sec-verify", "sec-report"])
+    $(id).classList.remove("show");
+  $("retryNote").innerHTML = "";
+  $("errorBox").style.display = "none";
+}
+
+window.runAgent = async () => {
+  const question = $("question").value.trim();
+  if (!question) { $("question").focus(); return; }
+  const btn = $("askBtn");
+  btn.disabled = true; btn.textContent = "Searching…";
+  resetUI();
+
+  // Animate the pipeline while the backend works.
+  const steps = [["planner", "Splitting the question…"],
+                 ["researcher", "Searching the documents…"],
+                 ["verifier", "Verifying claims…"],
+                 ["writer", "Writing the report…"]];
+  let stepIdx = 0;
+  setStep(steps[0][0], "active", steps[0][1]);
+  const timer = setInterval(() => {
+    if (stepIdx < steps.length - 1) {
+      stepIdx++;
+      setStep(steps[stepIdx][0], "active", steps[stepIdx][1]);
+    }
+  }, 550);
+
+  try {
+    const resp = await fetch("/research", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question })
+    });
+    if (!resp.ok) throw new Error("Server returned " + resp.status);
+    const data = await resp.json();
+    clearInterval(timer);
+    await renderResults(question, data);
+  } catch (err) {
+    clearInterval(timer);
+    resetUI();
+    const box = $("errorBox");
+    box.textContent = "⚠️ Could not reach the backend (" + err.message + "). Make sure the server is running: python -m app.api";
+    box.style.display = "block";
+  } finally {
+    btn.disabled = false; btn.textContent = "Search";
+  }
+};
+
+async function renderResults(question, data) {
+  const plan = data.plan || [], findings = data.findings || [],
+        claims = data.claims || [], verification = data.verification || {},
+        details = verification.details || [], trace = data.trace || [];
+  lastReportMarkdown = data.report || "";
+
+  setStep("planner", "done", `✅ ${plan.length} sub-questions`);
+  $("planList").innerHTML = plan.map((q, i) => `<li${dirAttr(q)}>${i + 1}. ${esc(q)}</li>`).join("");
+  $("sec-plan").classList.add("show");
+  await sleep(350);
+
+  const docCount = new Set(findings.map(f => f.doc_id)).size;
+  setStep("researcher", "done", `✅ ${findings.length} findings from ${docCount} documents`);
+  renderFindings(findings);
+  $("sec-findings").classList.add("show");
+  await sleep(350);
+
+  if (trace.some(t => t.includes("retry"))) {
+    $("retryNote").innerHTML =
+      `<div class="note">⚠️ The verifier rejected some claims — the researcher re-retrieved once; anything still unsupported was dropped and never published.</div>`;
+  }
+  setStep("verifier", "done",
+    `✅ ${verification.supported ?? claims.length} supported / ${verification.unsupported ?? 0} dropped`);
+  $("verifyList").innerHTML = details.map(d =>
+    `<li class="${d.supported ? "claim-ok" : "claim-bad"}"${dirAttr(d.claim)}>${esc(d.claim)}` +
+    (d.citations || []).map(c => `<span class="doc-chip">${esc(c)}</span>`).join("") +
+    `<div class="verdict ${d.supported ? "ok" : "bad"}" dir="ltr" style="text-align:left">${d.supported ? "✅ Supported — " : "✗ Dropped — "}${esc(d.why || "")}</div></li>`
+  ).join("");
+  $("sec-verify").classList.add("show");
+  await sleep(350);
+
+  setStep("writer", "done", "✅ Report ready");
+  renderReport(question, findings, claims);
+  $("sec-report").classList.add("show");
+  $("sec-report").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderFindings(findings) {
+  let html = "", lastSubQ = null;
+  for (const f of findings) {
+    if (f.sub_question !== lastSubQ) {
+      if (lastSubQ !== null) html += "</ul>";
+      html += `<div class="sub-q"${dirAttr(f.sub_question)}>${esc(f.sub_question)}</div><ul class="plain">`;
+      lastSubQ = f.sub_question;
+    }
+    html += `<li${dirAttr(f.snippet)}>${esc(f.snippet)}<span class="doc-chip">${esc(f.doc_id)}</span></li>`;
+  }
+  if (lastSubQ !== null) html += "</ul>";
+  $("findingsBox").innerHTML = html || "<p>No findings.</p>";
+}
+
+function renderReport(question, findings, claims) {
+  const t = STRINGS[isArabic(question) ? "ar" : "en"];
+  const titles = {};
+  for (const f of findings) titles[f.doc_id] = f.doc_title;
+  let html = `<div class="sub-q"${dirAttr(question)}>${t.report}: ${esc(question)}</div>`;
+  let lastSubQ = null;
+  for (const f of findings) {
+    if (!claims.some(c => c.text === f.snippet)) continue;
+    if (f.sub_question !== lastSubQ) {
+      if (lastSubQ !== null) html += "</ul>";
+      html += `<div class="sub-q"${dirAttr(f.sub_question)}>${esc(f.sub_question)}</div><ul class="plain">`;
+      lastSubQ = f.sub_question;
+    }
+    html += `<li${dirAttr(f.snippet)}>${esc(f.snippet)}<span class="doc-chip">${esc(f.doc_id)}</span></li>`;
+  }
+  if (lastSubQ !== null) html += "</ul>";
+  html += `<div class="sub-q"${dirAttr(question)}>${t.conclusion}</div><p class="conclusion"${dirAttr(question)}>`;
+  if (claims.length) {
+    const sources = new Set(claims.flatMap(c => c.citations));
+    html += t.relied(claims.length, sources.size);
+  } else {
+    html += t.noEvidence;
+  }
+  html += `</p><div class="sub-q"${dirAttr(question)}>${t.sources}</div><ul class="plain">`;
+  for (const docId of [...new Set(claims.flatMap(c => c.citations))].sort()) {
+    html += `<li><span class="doc-chip">${esc(docId)}</span> ${esc(titles[docId] || docId)}</li>`;
+  }
+  html += "</ul>";
+  $("reportBox").innerHTML = html;
+}
+</script>
+</body>
+</html>
