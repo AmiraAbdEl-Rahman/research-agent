@@ -1,108 +1,106 @@
-# Research Agent — وكيل بحثي بـ LangGraph
+<div align="center">
+🔬 Research Agent — وكيل بحثي ذكي
+A multi-agent research assistant built with LangGraph that verifies every claim against its citation before publishing it.
+مساعد بحثي متعدد الوكلاء بيخطط، ويدوّر، ويتحقق من كل معلومة قبل ما ينشرها.
+!Python
+!LangGraph
+!FastAPI
+!License
+</div>
 
-A multi-agent research assistant: it plans a research question, retrieves
-evidence, **verifies every claim against its citation**, and writes a
-sourced report. One retry loop: if the verifier rejects claims, the
-researcher re-retrieves; anything still unsupported is dropped, never
-published.
+📖 About the Project — نبذة عن المشروع
+Most AI research tools generate fluent answers — but fluency is not truth. Research Agent was built to fix exactly that: it is a multi-agent system where no claim reaches the final report unless a dedicated verifier agent has checked it against the source it cites. Unsupported claims are sent back for one retry, and anything still unsupported is dropped, never published.
+أغلب أدوات البحث بالذكاء الاصطناعي بتكتب إجابات سلسة، بس السلاسة مش معناها الصدق. المشروع ده اتبنى عشان يحل المشكلة دي: نظام متعدد الوكلاء، مفيش معلومة بتوصل للتقرير النهائي غير لما وكيل تحقق مخصص يراجعها ضد مصدرها. المعلومة غير المدعومة بترجع لمحاولة تانية، ولو فضلت غير مدعومة بتتشال خالص ومبتتنشرش.
+💡 The core idea: generation is easy, verification is the product.
+الفكرة الأساسية: التوليد سهل، التحقق هو المنتج الحقيقي.
 
-## The four agents
-
-```
+🤖 The Four Agents — الوكلاء الأربعة
 question → planner → researcher → verifier → writer → report
-                          ↑___________| (one retry if claims rejected)
-```
+                          ↑___________|  (one retry if claims are rejected)
+Agent
+Role
+الدور
+🧭 Planner
+Splits the question into 2–4 focused sub-questions
+بيقسم السؤال لأسئلة فرعية مركزة
+🔎 Researcher
+Retrieves the top documents per sub-question and turns each finding into a cited claim
+بيدوّر على المستندات وبيحوّل كل نتيجة لمعلومة موثقة بمصدر
+✅ Verifier
+Checks every claim against its cited document (key-term coverage ≥ 60%) and rejects unsupported ones
+بيتحقق من كل معلومة ضد مصدرها ويرفض غير المدعوم
+✍️ Writer
+Composes the final Markdown report from supported claims only, with a sources list
+بيكتب التقرير النهائي من المعلومات الموثقة بس
 
-| Agent | Job |
-|---|---|
-| **planner** | Splits the question into 2–4 sub-questions. |
-| **researcher** | Retrieves the top docs per sub-question; turns each finding into a cited claim. |
-| **verifier** | Checks every claim against its cited doc (key-term coverage ≥ 60%). Rejects unsupported claims. |
-| **writer** | Composes the markdown report from supported claims only, with a sources list. |
+✨ Key Features — أهم المميزات
+🛡️ Claim-level verification — every statement is checked against its citation before publishing
+🔁 Self-correcting loop — rejected claims trigger one re-retrieval retry automatically
+🌐 Bilingual corpus — ask in Arabic or English; retrieval matches the question's language (5 Arabic + 5 English docs)
+🖥️ Zero-install browser UI — open research-agent-ui.html and watch each agent work step by step
+⚡ FastAPI backend — the same pipeline served over HTTP with a professional web interface
+🧪 Built-in evaluation — python -m app.eval runs 17 checks on the full pipeline
+🔌 LLM-ready — works with any OpenAI-compatible endpoint; runs without a key using deterministic fallbacks
 
-## Project layout
+🚀 Quick Start — البداية السريعة
+Option 1: Browser only (no install)
+Just open research-agent-ui.html in any browser — double-click it, that's it. No server, no pip, no API key.
+Option 2: Python + FastAPI
+git clone https://github.com/AmiraAbdEl-Rahman/research-agent.git
+cd research-agent
+pip install -r requirements.txt
+python -m app.api
+Then open http://127.0.0.1:8000 in your browser.
+Option 3: Command line
+python -m app.graph "What is RAG and why does it reduce hallucination?"
+python -m app.eval        # run the evaluation suite (17/17)
+Optional: plug in a real LLM
+cp .env.example .env      # then add your LLM_API_KEY
+Without a key, every agent uses its deterministic fallback and the graph + eval still run.
 
-```
-research-agent-starter/
+🗂️ Project Layout — هيكل المشروع
+research-agent/
 ├── app/
 │   ├── state.py       # ResearchState (question, plan, findings, claims, ...)
-│   ├── llm.py         # LLM access (OpenAI-compatible endpoint, stdlib only)
-│   ├── retrieval.py   # keyword search over data/sample_docs.md (bilingual)
+│   ├── llm.py         # LLM access (OpenAI-compatible, stdlib only)
+│   ├── retrieval.py   # keyword search over the bilingual corpus
 │   ├── agents.py      # planner / researcher / verifier / writer
-│   ├── graph.py       # LangGraph StateGraph + retry loop + run_research()
-│   ├── eval.py        # evaluation: python3 -m app.eval
-│   ├── api.py         # FastAPI server: UI at / + POST /research
-│   └── ui.html        # web UI served by api.py
+│   ├── graph.py       # LangGraph StateGraph + retry loop
+│   ├── eval.py        # evaluation suite
+│   ├── api.py         # FastAPI server + web UI
+│   └── ui.html        # interface served by api.py
 ├── data/
-│   └── sample_docs.md # 10 docs: 5 Arabic + 5 English (RL, RAG, fine-tuning, vector DBs, AI in education)
-├── research-agent-ui.html # browser UI — just open it, no install needed
+│   └── sample_docs.md # 10 docs: 5 Arabic + 5 English
+├── research-agent-ui.html  # standalone browser UI
 ├── requirements.txt
 └── .env.example
-```
 
-## Browser UI (no install)
+🛠️ Tech Stack — التقنيات المستخدمة
+Layer
+Technology
+Agent orchestration
+LangGraph (StateGraph)
+Language
+Python 3.10+
+API
+FastAPI + Uvicorn
+Retrieval
+Keyword search over a bilingual corpus (embeddings planned)
+LLM
+Any OpenAI-compatible endpoint (optional)
+Frontend
+Vanilla HTML/CSS/JS
 
-Open `research-agent-ui.html` in any browser — double-click it, that's it.
-English UI, bilingual corpus: ask in English and it searches the English
-docs, ask in Arabic and it searches the Arabic docs. It runs the same
-planner → researcher → verifier → writer pipeline (with the retry loop)
-in JavaScript, shows each agent's output step by step, and can copy the
-final report as Markdown. No server, no pip, no LLM key. The Python
-version above is where you plug in a real LLM (Session 2) and embeddings
-(Session 3).
+🗺️ Roadmap — الخطوات الجاية
+Swap keyword retrieval for embeddings + a vector database
+Real LLM generation with structured outputs
+Web search as an additional evidence source
+Deployment with a public demo link
 
-## Setup
+👩‍💻 Author — صاحبة المشروع
+Eng. Amira Abd El-Rahman — AI & Machine Learning Engineer, Alexandria, Egypt
+[!GitHub](https://github.com/AmiraAbdEl-Rahman)
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-No LLM key is needed to run: every agent has a deterministic fallback,
-so the graph and the eval work out of the box.
-
-```bash
-python3 -m app.eval          # evaluation (17 checks)
-python3 -m app.graph "ما الفرق بين RAG والـ fine-tuning ومتى أستخدم كل واحد؟"
-python3 -m app.api           # web UI + API -> open http://127.0.0.1:8000
-```
-
-`python3 -m app.api` starts the server and prints the link. Open
-**http://127.0.0.1:8000** in your browser for the web UI (English
-interface, ask in English or Arabic — the corpus is bilingual), or call
-`POST /research {"question": "..."}` directly. Interactive API docs are
-at http://127.0.0.1:8000/docs. Press Ctrl+C to stop the server.
-
-## 3-session plan (fits 4–6 hours a day)
-
-**Session 1 — Run it and read it.**
-Run the eval, read `app/agents.py` and `app/graph.py`, then try your own
-research question on the sample docs. Replace `data/sample_docs.md` with
-your own notes.
-
-**Session 2 — Plug in a real LLM.**
-Copy `.env.example` to `.env`, set `LLM_API_KEY` (OpenAI, Groq, or any
-OpenAI-compatible endpoint via `LLM_BASE_URL`), and watch the planner
-write real sub-questions. Compare the reports with and without the key.
-
-**Session 3 — Make retrieval real.**
-Swap `app/retrieval.py` for embeddings + a vector DB (Qdrant/FAISS),
-add a small UI, and deploy the API. Then write the LinkedIn post.
-
-## Honest caveats
-
-- The generator is rule-based until you add a key (Session 2).
-- Retrieval is keyword overlap, not embeddings (Session 3 fixes this).
-- The verifier checks key-term coverage, not deep semantics — it catches
-  wrong citations and hallucinations of the "cited doc says nothing like
-  this" kind, not subtle misreadings.
-- The eval is a smoke-level check (3 questions + 2 verifier unit tests),
-  not a benchmark. Build a real eval set with 20+ questions before
-  claiming numbers anywhere.
-
-## Next steps
-
-- Real eval set: 20+ questions with expected cited docs, scored automatically.
-- Embeddings + Qdrant retrieval, with recall@k measured.
-- Streaming the agent trace to the UI so users watch it plan → retrieve → verify.
+<div align="center">
+Built to prove one point: an AI system you can trust is one that checks its own work. 🔬
+</div>
