@@ -90,16 +90,6 @@ write real sub-questions. Compare the reports with and without the key.
 Swap `app/retrieval.py` for embeddings + a vector DB (Qdrant/FAISS),
 add a small UI, and deploy the API. Then write the LinkedIn post.
 
-## Honest caveats
-
-- The generator is rule-based until you add a key (Session 2).
-- Retrieval is keyword overlap, not embeddings (Session 3 fixes this).
-- The verifier checks key-term coverage, not deep semantics — it catches
-  wrong citations and hallucinations of the "cited doc says nothing like
-  this" kind, not subtle misreadings.
-- The eval is a smoke-level check (3 questions + 2 verifier unit tests),
-  not a benchmark. Build a real eval set with 20+ questions before
-  claiming numbers anywhere.
 
 ## Next steps
 
